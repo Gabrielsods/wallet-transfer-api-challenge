@@ -6,8 +6,11 @@ class TransferMoney
   end
 
   def call
-    validate_transfer!
     ActiveRecord::Base.transaction do
+      [ from_wallet, to_wallet ].sort_by(&:id).each(&:lock!)
+
+      validate_transfer!
+
       from_wallet.update!(balance_cents: from_wallet.balance_cents - amount_cents)
       to_wallet.update!(balance_cents: to_wallet.balance_cents + amount_cents)
       transfer.update!(status: :completed)
