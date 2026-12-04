@@ -50,3 +50,8 @@ group :development, :test do
 
   gem "rspec-rails", require: false
 end
+
+group :test do
+  gem "concurrent-ruby"
+  gem "database_cleaner-active_record"
+end
