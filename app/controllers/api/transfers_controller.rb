@@ -1,7 +1,6 @@
 class Api::TransfersController < ApplicationController
   rescue_from TransferError, with: :handle_transfer_error
 
-  before_action :check_valid_amount_cents, only: [ :create ]
   before_action :set_transfer, only: [ :show ]
 
   def index
@@ -20,11 +19,6 @@ class Api::TransfersController < ApplicationController
 
   private
 
-  def parse_amount_cents
-    params[:transfer][:amount_cents] = parse_integer!(params[:transfer][:amount_cents]) if params[:transfer][:amount_cents].present?
-  end
-
-
   def set_transfer
     @transfer = Transfer.find(params[:id])
   end
@@ -34,25 +28,15 @@ class Api::TransfersController < ApplicationController
   end
 
   def transfer_params
-    params.require(:transfer)
-          .permit(:sender_id, :receiver_id, :amount_cents)
-          .compact_blank
+    params.expect(transfer: %i[sender_id receiver_id amount_cents])
           .to_h
           .symbolize_keys
   end
 
   def transfer_filter_params
-    params.permit(:sender_id, :receiver_id, :status)
+    params.permit(:from_wallet_id, :to_wallet_id, :status)
           .compact_blank
           .to_h
           .symbolize_keys
-  end
-
-  def check_valid_amount_cents
-    Integer(transfer_params[:amount_cents])
-  rescue ArgumentError, TypeError
-    record = Transfer.new
-    record.errors.add(:amount, "must be a valid integer")
-    raise TransferError::InvalidParamsError, record.errors.full_messages.join(", ")
   end
 end
